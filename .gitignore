@@ -1,0 +1,9 @@
+*.egg-info
+__pycache__
+*.pyc
+build
+*.so
+weights
+*.pth.tar
+*.pickle
+norm_stats

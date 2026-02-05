@@ -1,0 +1,22 @@
+[
+  {
+    "dataset_root": "/datasets/snail-radar_tl4d",
+    "datasets": [
+        "bc_test",
+        "sl_test",
+        "ss_test",
+        "if_test",
+        "iaf_test",
+        "iaef_test",
+        "st_test",
+        "81r_test"
+    ],
+    "weights_paths": [
+      "weights/transloc4d_snail.pth"
+    ],
+    "model_config": "config/model/transloc4d.txt",
+    "config": "config/train/snail.txt",
+    "posDist": 9,
+    "posHeading": 30
+  }
+]

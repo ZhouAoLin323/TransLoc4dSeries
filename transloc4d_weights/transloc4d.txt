@@ -1,0 +1,6 @@
+Dataset: ntu-rsvi_val_evaluation_database_25_ntu-rsvi_val_evaluation_query_25, Recall@1: 0.9505, Recall@5: 0.9605, Recall@10: 0.9642
+Dataset: nyl-night-rsvi_test_evaluation_database_25_nyl-night-rsvi_test_evaluation_query_25, Recall@1: 0.9714, Recall@5: 0.9841, Recall@10: 0.9874
+Dataset: nyl-rain-rsvi_test_evaluation_database_25_nyl-rain-rsvi_test_evaluation_query_25, Recall@1: 0.8683, Recall@5: 0.9176, Recall@10: 0.9404
+Dataset: src-night-rsvi_test_evaluation_database_25_src-night-rsvi_test_evaluation_query_25, Recall@1: 0.9450, Recall@5: 0.9700, Recall@10: 0.9802
+Dataset: sjtu-rsvi_test_a_evaluation_database_25_sjtu-rsvi_test_a_evaluation_query_25, Recall@1: 0.9076, Recall@5: 0.9289, Recall@10: 0.9343
+Dataset: sjtu-rsvi_test_b_evaluation_database_25_sjtu-rsvi_test_b_evaluation_query_25, Recall@1: 0.8585, Recall@5: 0.8867, Recall@10: 0.9054
