@@ -45,7 +45,17 @@ class EvaluationTuple:
 
 
 class TrainingDataset(Dataset):
-    def __init__(self, dataset_path, query_filename, transform=None, set_transform=None):
+    def __init__(
+        self,
+        dataset_path,
+        query_filename,
+        transform=None,
+        set_transform=None,
+        freq_feature_dir: str = None,
+        freq_feature_suffix: str = "_freq.npz",
+        freq_feature_key: str = "spectrum",
+        freq_feature_reduce: str = "mean",
+    ):
         # remove_zero_points: remove points with all zero coords
         print(f"==> Loading training dataset from {dataset_path}")
         assert os.path.exists(dataset_path), 'Cannot access dataset path: {}'.format(dataset_path)
@@ -56,6 +66,12 @@ class TrainingDataset(Dataset):
         self.set_transform = set_transform
         self.queries: Dict[int, TrainingTuple] = pickle.load(open(self.query_filepath, 'rb'))
         print(f"  Loaded {len(self.queries)} queries")
+
+        # Optional frequency feature settings
+        self.freq_feature_dir = freq_feature_dir
+        self.freq_feature_suffix = freq_feature_suffix
+        self.freq_feature_key = freq_feature_key
+        self.freq_feature_reduce = freq_feature_reduce
 
         # pc_loader must be set in the inheriting class
         self.pc_loader: PointCloudLoader = None
@@ -70,7 +86,42 @@ class TrainingDataset(Dataset):
         query_pc = torch.tensor(query_pc, dtype=torch.float) #(4096, 3)
         if self.transform is not None:
             query_pc = self.transform(query_pc)
-        return query_pc, ndx
+        freq_feat = self._load_freq_feature(file_pathname)
+        if freq_feat is None:
+            return query_pc, ndx
+        return query_pc, ndx, freq_feat
+
+    def _reduce_freq_feature(self, feat: np.ndarray) -> np.ndarray:
+        if feat.ndim <= 1:
+            return feat
+        if self.freq_feature_reduce == "mean":
+            return feat.mean(axis=-1)
+        if self.freq_feature_reduce == "max":
+            return feat.max(axis=-1)
+        if self.freq_feature_reduce == "sum":
+            return feat.sum(axis=-1)
+        if self.freq_feature_reduce == "flatten":
+            return feat.reshape(-1)
+        raise ValueError(f"Unknown freq_feature_reduce: {self.freq_feature_reduce}")
+
+    def _load_freq_feature(self, file_pathname: str) -> torch.Tensor:
+        if not self.freq_feature_dir:
+            return None
+        stem = os.path.splitext(os.path.basename(file_pathname))[0]
+        freq_path = os.path.join(self.freq_feature_dir, f"{stem}{self.freq_feature_suffix}")
+        if not os.path.isfile(freq_path):
+            raise FileNotFoundError(f"Frequency feature not found: {freq_path}")
+        if freq_path.endswith(".npy"):
+            feat = np.load(freq_path)
+        elif freq_path.endswith(".npz"):
+            npz = np.load(freq_path)
+            if self.freq_feature_key not in npz:
+                raise KeyError(f"Key '{self.freq_feature_key}' not found in {freq_path}")
+            feat = npz[self.freq_feature_key]
+        else:
+            raise ValueError(f"Unsupported frequency feature file: {freq_path}")
+        feat = self._reduce_freq_feature(np.asarray(feat))
+        return torch.tensor(feat, dtype=torch.float32)
 
     def get_positives(self, ndx):
         return self.queries[ndx].positives

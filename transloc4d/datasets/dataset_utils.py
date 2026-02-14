@@ -25,10 +25,18 @@ def make_datasets(params: TrainingParams, validation: bool = True):
     train_transform = PNVTrainTransform(params.aug_mode) 
 
     datasets['train'] = PNVTrainingDataset(params.dataset_folder, params.train_file,
-                                           transform=train_transform, set_transform=train_set_transform,)
+                                           transform=train_transform, set_transform=train_set_transform,
+                                           freq_feature_dir=params.freq_feature_dir,
+                                           freq_feature_suffix=params.freq_feature_suffix,
+                                           freq_feature_key=params.freq_feature_key,
+                                           freq_feature_reduce=params.freq_feature_reduce)
     if validation:
         val_set_transform = ValSetTransform(1)  
-        datasets['val'] = PNVTrainingDataset(params.dataset_folder, params.val_file, set_transform=val_set_transform)
+        datasets['val'] = PNVTrainingDataset(params.dataset_folder, params.val_file, set_transform=val_set_transform,
+                                             freq_feature_dir=params.freq_feature_dir,
+                                             freq_feature_suffix=params.freq_feature_suffix,
+                                             freq_feature_key=params.freq_feature_key,
+                                             freq_feature_reduce=params.freq_feature_reduce)
 
     return datasets
 
@@ -40,6 +48,8 @@ def make_collate_fn(dataset: TrainingDataset, quantizer, batch_split_size=None, 
         # Constructs a batch object
         clouds = [e[0] for e in data_list]
         labels = [e[1] for e in data_list]
+        has_freq = len(data_list[0]) >= 3
+        freq_list = [e[2] for e in data_list] if has_freq else None
 
         if dataset.set_transform is not None:
             clouds = dataset.set_transform(torch.stack(clouds))
@@ -69,10 +79,12 @@ def make_collate_fn(dataset: TrainingDataset, quantizer, batch_split_size=None, 
         if batch_split_size is None or batch_split_size == 0:
             coords = ME.utils.batched_coordinates(coords)
             if input_representation == "R":
-                feats = torch.ones((c.shape[0], 1), dtype=torch.float32)
+                feats = torch.ones((coords.shape[0], 1), dtype=torch.float32)
             else:
                 feats = torch.cat(feats, 0)
             batch = {'coords': coords, 'features': feats, 'batch': clouds[:,:,:3]}
+            if has_freq:
+                batch['freq'] = torch.stack(freq_list, dim=0)
 
         else:
             # Split the batch into chunks
@@ -87,6 +99,8 @@ def make_collate_fn(dataset: TrainingDataset, quantizer, batch_split_size=None, 
                     f = torch.cat(feats[i : i + batch_split_size], 0)
                 batch_temp = clouds[i:i + batch_split_size]
                 minibatch = {'coords': c, 'features': f, 'batch': batch_temp[:,:,:3]}
+                if has_freq:
+                    minibatch['freq'] = torch.stack(freq_list[i: i + batch_split_size], dim=0)
                 # minibatch = {'coords': c, 'features': f}
                 batch.append(minibatch)
 

@@ -71,6 +71,14 @@ class ModelParams:
         self.self_att = params.getboolean("self_att", False)
         self.add_FTU = params.getboolean("add_FTU", False)  # add_FTU module
 
+        # Optional spectral (frequency) branch
+        self.freq_enabled = params.getboolean("freq_enabled", False)
+        self.freq_encoder_type = params.get("freq_encoder_type", "mlp")
+        self.freq_input_dim = params.getint("freq_input_dim", 0)
+        self.freq_hidden_dim = params.getint("freq_hidden_dim", 128)
+        self.freq_output_dim = params.getint("freq_output_dim", 64)
+        self.freq_dropout = params.getfloat("freq_dropout", 0.1)
+
         self.num_clusters = params.get("num_clusters", "8")
         self.use_sparse_tensor = params.getboolean("use_sparse_tensor", True)
 
@@ -243,6 +251,12 @@ class TrainingParams:
         self.model_params = ModelParams(self.model_params_path)
         self._check_params()
         self.model_name = model_params_path.split("/")[-1].split(".")[0]
+
+        # Optional frequency feature settings (dataset-level)
+        self.freq_feature_dir = params.get("freq_feature_dir", None)
+        self.freq_feature_suffix = params.get("freq_feature_suffix", "_freq.npz")
+        self.freq_feature_key = params.get("freq_feature_key", "spectrum")
+        self.freq_feature_reduce = params.get("freq_feature_reduce", "mean")
 
     def _check_params(self):
         assert os.path.exists(self.dataset_folder), "Cannot access dataset: {}".format(

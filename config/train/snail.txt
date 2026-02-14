@@ -35,4 +35,10 @@ i_std = 10
 train_file = train_queries_snail_pos9_nonneg18_75.pickle
 val_queries = snail_val_evaluation_query_9_30.pickle
 val_databases = snail_val_evaluation_database_9_30.pickle
+ 
+# Optional frequency features
+freq_feature_dir =
+freq_feature_suffix = _freq.npz
+freq_feature_key = spectrum
+freq_feature_reduce = mean
 

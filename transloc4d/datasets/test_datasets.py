@@ -20,6 +20,10 @@ class WholeDataset(data.Dataset):
         split=None,
         test_split=None,
         mode="test",
+        freq_feature_dir: str = None,
+        freq_feature_suffix: str = "_freq.npz",
+        freq_feature_key: str = "spectrum",
+        freq_feature_reduce: str = "mean",
     ):
         super().__init__()
         print(f"==> Loading dataset from {database_pickle} and {query_pickle}")
@@ -36,6 +40,10 @@ class WholeDataset(data.Dataset):
         # pc_loader must be set in the inheriting class
         self.set_transform = set_transform
         self.mode = mode
+        self.freq_feature_dir = freq_feature_dir
+        self.freq_feature_suffix = freq_feature_suffix
+        self.freq_feature_key = freq_feature_key
+        self.freq_feature_reduce = freq_feature_reduce
 
     def load_pickle(self, file_path):
         with open(file_path, 'rb') as f:
@@ -88,13 +96,25 @@ class WholeDataset(data.Dataset):
         query_pc = torch.tensor(query_pc, dtype=torch.float)
         if self.input_transform is not None:
             query_pc = self.input_transform(query_pc)
-        return query_pc, ndx
+        freq_feat = self._load_freq_feature(file_pathname)
+        if freq_feat is None:
+            return query_pc, ndx
+        return query_pc, ndx, freq_feat
 
     def get_path(self, ndx):
         return self.wholedataset_pc_file[ndx]
 
     def get_non_negatives(self, ndx):
         return self.queries_nonnegatives[ndx]
+
+    def _load_freq_feature(self, file_pathname: str):
+        return _load_freq_feature_from_path(
+            file_pathname,
+            self.freq_feature_dir,
+            self.freq_feature_suffix,
+            self.freq_feature_key,
+            self.freq_feature_reduce,
+        )
 
 def resample_tensor(input_tensor, output_shape=4096):
     input_tensor = input_tensor.transpose(0, 1).unsqueeze(0)
@@ -117,6 +137,8 @@ def test_collate_fn(
     def collate_fn(data_list):
         # Constructs a batch object
         clouds = [e[0] for e in data_list]
+        has_freq = len(data_list[0]) >= 3
+        freq_list = [e[2] for e in data_list] if has_freq else None
 
         if dataset.set_transform is not None:
             # Apply the same transformation on all dataset elements
@@ -154,6 +176,8 @@ def test_collate_fn(
                 "features": feats,
                 "batch": torch.stack(clouds_org_coords),
             }
+            if has_freq:
+                batch["freq"] = torch.stack(freq_list, dim=0)
 
         else:
             # Split the batch into chunks
@@ -172,8 +196,52 @@ def test_collate_fn(
                     f = torch.cat(feats[i: i + batch_split_size], 0)
                 minibatch = {"coords": c, "features": f,
                              "batch": torch.stack(temp_org)}
+                if has_freq:
+                    minibatch["freq"] = torch.stack(freq_list[i: i + batch_split_size], dim=0)
                 batch.append(minibatch)
 
         return batch
 
     return collate_fn
+
+    
+def _reduce_freq_feature(feat: np.ndarray, mode: str) -> np.ndarray:
+    if feat.ndim <= 1:
+        return feat
+    if mode == "mean":
+        return feat.mean(axis=-1)
+    if mode == "max":
+        return feat.max(axis=-1)
+    if mode == "sum":
+        return feat.sum(axis=-1)
+    if mode == "flatten":
+        return feat.reshape(-1)
+    raise ValueError(f"Unknown freq_feature_reduce: {mode}")
+
+
+def _load_freq_feature_from_path(
+    file_pathname: str,
+    freq_feature_dir: str,
+    freq_feature_suffix: str,
+    freq_feature_key: str,
+    freq_feature_reduce: str,
+):
+    if not freq_feature_dir:
+        return None
+    stem = os.path.splitext(os.path.basename(file_pathname))[0]
+    freq_path = os.path.join(freq_feature_dir, f"{stem}{freq_feature_suffix}")
+    if not os.path.isfile(freq_path):
+        raise FileNotFoundError(f"Frequency feature not found: {freq_path}")
+    if freq_path.endswith(".npy"):
+        feat = np.load(freq_path)
+    elif freq_path.endswith(".npz"):
+        npz = np.load(freq_path)
+        if freq_feature_key not in npz:
+            raise KeyError(f"Key '{freq_feature_key}' not found in {freq_path}")
+        feat = npz[freq_feature_key]
+    else:
+        raise ValueError(f"Unsupported frequency feature file: {freq_path}")
+    feat = _reduce_freq_feature(np.asarray(feat), freq_feature_reduce)
+    return torch.tensor(feat, dtype=torch.float32)
+
+

@@ -45,6 +45,12 @@ def get_model(params, device, weights_path=None):
             normalize_embeddings=params.model_params.normalize_embeddings,
             self_att=params.model_params.self_att,
             add_FTU=params.model_params.add_FTU,
+            freq_enabled=params.model_params.freq_enabled,
+            freq_encoder_type=params.model_params.freq_encoder_type,
+            freq_input_dim=params.model_params.freq_input_dim,
+            freq_hidden_dim=params.model_params.freq_hidden_dim,
+            freq_output_dim=params.model_params.freq_output_dim,
+            freq_dropout=params.model_params.freq_dropout,
         )
     elif params.model_params.model == "TransLoc3d":
         block_module = create_resnet_block(params.model_params.block)

@@ -16,3 +16,11 @@ normalize_embeddings=False
 input_representation=RVI
 self_att=True
 add_FTU=True
+
+# Optional frequency branch (disabled by default)
+freq_enabled=True
+freq_encoder_type=mlp
+freq_input_dim=128
+freq_hidden_dim=128
+freq_output_dim=64
+freq_dropout=0.1

@@ -10,7 +10,7 @@ batch_split_size = 64
 val_batch_size = 96
 
 lr = 1e-3
-epochs = 200
+epochs = 500
 scheduler_milestones = 350, 450
 aug_mode = 1
 weight_decay = 1e-4
@@ -24,3 +24,9 @@ save_milestones = 25, 50, 75, 125
 train_file = train_queries_ntu-rsvi_pos10_nonneg50.pickle
 val_queries = nyl-night-rsvi_test_evaluation_query_25.pickle
 val_databases = nyl-night-rsvi_test_evaluation_database_25.pickle
+
+# Optional frequency features
+freq_feature_dir = /root/autodl-tmp/TransLoc4D-main/scripts/frequency_features
+freq_feature_suffix = _freq.npz
+freq_feature_key = spectrum
+freq_feature_reduce = mean
