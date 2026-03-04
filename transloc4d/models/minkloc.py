@@ -82,6 +82,7 @@ class MinkLoc(torch.nn.Module):
         freq_hidden_dim: int = 128,
         freq_output_dim: int = 64,
         freq_dropout: float = 0.1,
+        freq_fusion_mode: str = "concat_linear",
     ): 
         super().__init__()
         self.backbone = backbone
@@ -95,6 +96,9 @@ class MinkLoc(torch.nn.Module):
 
         self.freq_enabled = freq_enabled
         if self.freq_enabled:
+            self.freq_fusion_mode = freq_fusion_mode
+            if self.freq_fusion_mode not in ["concat_linear", "scalar_gate"]:
+                raise ValueError(f"Unsupported freq_fusion_mode: {self.freq_fusion_mode}")
             self.freq_encoder = FrequencyEncoder(
                 encoder_type=freq_encoder_type,
                 input_dim=freq_input_dim,
@@ -102,10 +106,26 @@ class MinkLoc(torch.nn.Module):
                 output_dim=freq_output_dim,
                 dropout=freq_dropout,
             )
-            self.freq_point_fuse = nn.Linear(self.pooling.in_dim + freq_output_dim, self.pooling.in_dim)
+            if self.freq_fusion_mode == "concat_linear":
+                self.freq_point_fuse = nn.Linear(self.pooling.in_dim + freq_output_dim, self.pooling.in_dim)
+                self.freq_proj = None
+                self.freq_gate = None
+            else:
+                self.freq_proj = nn.Linear(freq_output_dim, self.pooling.in_dim)
+                gate_hidden = max(1, self.pooling.in_dim // 4)
+                self.freq_gate = nn.Sequential(
+                    nn.Linear(self.pooling.in_dim + freq_output_dim, gate_hidden),
+                    nn.ReLU(inplace=True),
+                    nn.Linear(gate_hidden, 1),
+                    nn.Sigmoid(),
+                )
+                self.freq_point_fuse = None
         else:
             self.freq_encoder = None
             self.freq_point_fuse = None
+            self.freq_proj = None
+            self.freq_gate = None
+            self.freq_fusion_mode = "none"
 
     def forward(self, batch):
         x = ME.SparseTensor(batch["features"], coordinates=batch["coords"])
@@ -126,8 +146,14 @@ class MinkLoc(torch.nn.Module):
             freq_emb = self.freq_encoder(freq_x)
             batch_indices = x.coordinates[:, 0].long()
             freq_per_point = freq_emb[batch_indices]
-            fused = torch.cat([x.F, freq_per_point], dim=1)
-            fused = self.freq_point_fuse(fused)
+            if self.freq_fusion_mode == "concat_linear":
+                fused = torch.cat([x.F, freq_per_point], dim=1)
+                fused = self.freq_point_fuse(fused)
+            else:
+                gate_in = torch.cat([x.F, freq_per_point], dim=1)
+                alpha = self.freq_gate(gate_in)
+                freq_projected = self.freq_proj(freq_per_point)
+                fused = (1.0 - alpha) * x.F + alpha * freq_projected
             x = ME.SparseTensor(
                 features=fused,
                 coordinates=x.coordinates,
@@ -176,6 +202,15 @@ class MinkLoc(torch.nn.Module):
         if self.freq_enabled:
             n_params = _count_params(self.freq_encoder.parameters())
             print(f"  Freq encoder: {type(self.freq_encoder).__name__} #parameters: {n_params}")
+            print(f"  Freq fusion mode: {self.freq_fusion_mode}")
+            if self.freq_fusion_mode == "concat_linear":
+                n_params = _count_params(self.freq_point_fuse.parameters())
+                print(f"  Freq fuse layer: {type(self.freq_point_fuse).__name__} #parameters: {n_params}")
+            elif self.freq_fusion_mode == "scalar_gate":
+                n_params = _count_params(self.freq_proj.parameters())
+                print(f"  Freq proj layer: {type(self.freq_proj).__name__} #parameters: {n_params}")
+                n_params = _count_params(self.freq_gate.parameters())
+                print(f"  Freq gate layer: {type(self.freq_gate).__name__} #parameters: {n_params}")
         n_params = _count_params(self.pooling.parameters())
         print(f"  Pooling: {self.pooling.pool_method}   #parameters: {n_params}")
         print("  Channels from the backbone: {}".format(self.pooling.in_dim))

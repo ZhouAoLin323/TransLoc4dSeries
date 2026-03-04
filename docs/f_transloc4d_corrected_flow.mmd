@@ -1,0 +1,28 @@
+flowchart TD
+    A[Input 4D radar scan]
+
+    A --> B1[Point cloud branch]
+    B1 --> B2[Preprocess and sparse quantization]
+    B2 --> B3[Build sparse tensor coords and features]
+    B3 --> B4[MinkLoc4D backbone]
+    B4 --> B5[Sparse voxel feature x.F with shape N_sparse x C]
+
+    A --> C1[Frequency branch FSE]
+    C1 --> C2[Load scan level spectrum from freq file]
+    C2 --> C3[Frequency encoder]
+    C3 --> C4[Spectral embedding with shape B x Df]
+
+    B5 --> D1[Read sparse batch index from coordinates col 0]
+    C4 --> D2[Align spectral embedding to sparse elements]
+    D1 --> D2
+    D2 --> D3[Aligned spectral feature N_sparse x Df]
+
+    B5 --> E1[PWFF fusion]
+    D3 --> E1
+    E1 --> E2[Concat x.F and aligned spectral feature]
+    E2 --> E3[Linear projection from C plus Df to C]
+    E3 --> E4[Rebuild sparse tensor with fused feature]
+
+    E4 --> F1[Transformer enhancement optional]
+    F1 --> F2[GeM pooling]
+    F2 --> F3[Global descriptor B x D_out]

@@ -1,0 +1,23 @@
+flowchart LR
+    A[Sparse voxel feature xF N_sparse x C]
+    B[Scan spectral embedding zf B x Df]
+    C[Batch index idx from sparse coords first column]
+
+    B --> D[Gather zf by idx]
+    C --> D
+    D --> E[Aligned spectral feature zp N_sparse x Df]
+
+    A --> F[Concat on channel]
+    E --> F
+    F --> G[U concat xF and zp N_sparse x C plus Df]
+    G --> H[Linear projection C plus Df to C]
+    H --> I[Fused feature xhat N_sparse x C]
+    I --> J[Rebuild sparse tensor with same coords]
+    J --> K[Input to Transformer]
+
+    subgraph Notes
+        N1[Gather step performs alignment only]
+        N2[Fusion is concat then linear projection]
+    end
+    D -. align .-> N1
+    F -. fuse .-> N2

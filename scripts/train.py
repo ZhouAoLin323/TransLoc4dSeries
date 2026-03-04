@@ -226,7 +226,11 @@ def do_train(params: TrainingParams, model_name, weights_folder, device, weights
             "dataset": WholeDataset(
                 os.path.join(params.dataset_folder, params.val_databases[i]), 
                 os.path.join(params.dataset_folder, params.val_queries[i]),
-                input_transform=ValSetTransform(1, mean=params.norm_mean, std=params.norm_std)),
+                input_transform=ValSetTransform(1, mean=params.norm_mean, std=params.norm_std),
+                freq_feature_dir=params.freq_feature_dir,
+                freq_feature_suffix=params.freq_feature_suffix,
+                freq_feature_key=params.freq_feature_key,
+                freq_feature_reduce=params.freq_feature_reduce),
             "database_name": params.val_databases[i],
             "query_name": params.val_queries[i]
         } for i in range(len(params.val_databases))
@@ -520,7 +524,15 @@ def do_train(params: TrainingParams, model_name, weights_folder, device, weights
             model.eval()
             for name, db_path, q_path in sorted(eval_pairs):
                 print(f"==> Loading dataset from {db_path} and {q_path}")
-                dataset = WholeDataset(db_path, q_path, input_transform=ValSetTransform(1, mean=params.norm_mean, std=params.norm_std))
+                dataset = WholeDataset(
+                    db_path,
+                    q_path,
+                    input_transform=ValSetTransform(1, mean=params.norm_mean, std=params.norm_std),
+                    freq_feature_dir=params.freq_feature_dir,
+                    freq_feature_suffix=params.freq_feature_suffix,
+                    freq_feature_key=params.freq_feature_key,
+                    freq_feature_reduce=params.freq_feature_reduce,
+                )
                 recall_metrics = evaluate_4drad_dataset(model, device, dataset, params)
                 eval_results[name] = {
                     "recall@1": recall_metrics[1],

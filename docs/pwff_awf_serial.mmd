@@ -1,0 +1,36 @@
+flowchart TD
+    A[Input scan]
+    A --> B1[Sparse branch backbone output x N_sparse x C]
+    A --> B2[FSE output zf B x Df]
+
+    B1 --> C1[Read batch index idx from sparse coordinates]
+    B2 --> C2[Gather zf by idx]
+    C1 --> C2
+    C2 --> C3[Aligned spectral feature zp N_sparse x Df]
+
+    subgraph PWFF base fusion
+        P1[Concat x and zp to U N_sparse x C plus Df]
+        P2[Linear projection C plus Df to C]
+        P3[x_pwff N_sparse x C]
+        P1 --> P2 --> P3
+    end
+
+    B1 --> P1
+    C3 --> P1
+
+    subgraph AWF adaptive reweight
+        W1[Project zp to C as z_proj]
+        W2[Generate gate alpha from concat x and x_pwff]
+        W3[Sigmoid alpha range 0 to 1]
+        W4[Adaptive fusion x_out equals x plus alpha times z_proj plus x_pwff]
+        W1 --> W4
+        W2 --> W3 --> W4
+    end
+
+    B1 --> W2
+    P3 --> W2
+    C3 --> W1
+
+    W4 --> T1[Transformer enhancement]
+    T1 --> T2[GeM pooling]
+    T2 --> T3[Global descriptor]

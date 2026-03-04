@@ -24,3 +24,6 @@ freq_input_dim=128
 freq_hidden_dim=128
 freq_output_dim=64
 freq_dropout=0.1
+#标量门控，自适应权重
+freq_fusion_mode=scalar_gate
+#我的基线（concat+linear）：freq_fusion_mode=concat_linear

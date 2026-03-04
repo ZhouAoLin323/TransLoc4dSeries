@@ -78,6 +78,7 @@ class ModelParams:
         self.freq_hidden_dim = params.getint("freq_hidden_dim", 128)
         self.freq_output_dim = params.getint("freq_output_dim", 64)
         self.freq_dropout = params.getfloat("freq_dropout", 0.1)
+        self.freq_fusion_mode = params.get("freq_fusion_mode", "concat_linear")
 
         self.num_clusters = params.get("num_clusters", "8")
         self.use_sparse_tensor = params.getboolean("use_sparse_tensor", True)

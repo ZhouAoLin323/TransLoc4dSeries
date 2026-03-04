@@ -51,6 +51,7 @@ def get_model(params, device, weights_path=None):
             freq_hidden_dim=params.model_params.freq_hidden_dim,
             freq_output_dim=params.model_params.freq_output_dim,
             freq_dropout=params.model_params.freq_dropout,
+            freq_fusion_mode=params.model_params.freq_fusion_mode,
         )
     elif params.model_params.model == "TransLoc3d":
         block_module = create_resnet_block(params.model_params.block)

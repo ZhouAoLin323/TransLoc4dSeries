@@ -1,0 +1,13 @@
+flowchart LR
+    A[Batch Input: coords features freq] --> B[Minkowski Backbone: sparse feature xF]
+    A --> C[FrequencyEncoder: freq to freq_emb]
+    B --> D[Get batch index from coordinates]
+    C --> E[Broadcast freq_emb to each point]
+    D --> E
+    B --> F[Point feature xF]
+    E --> G[Concat point and freq feature]
+    F --> G
+    G --> H[Linear fuse to original channel]
+    H --> I[Rebuild SparseTensor]
+    I --> J[LocalFeatureTransformer optional self-att]
+    J --> K[Pooling to global descriptor]

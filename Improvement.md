@@ -1,3 +1,5 @@
+训练命令：cd /root/autodl-tmp/TransLoc4D-main && PYTHONPATH=/root/autodl-tmp/TransLoc4D-main python scripts/train.py --config config/train/ntu-rsvi.txt --model_config config/model/transloc4d.txt
+
 点云预处理后：计算幅度 f_a = W_a f_in 与相位 θ = 2π·sigmoid(W_θ f_in)。
 欧拉展开：real = f_a·cosθ，imag = f_a·sinθ。
 通过实/虚分支卷积做“实虚通信 + 线性变换”。
@@ -60,3 +62,16 @@ A)  编进幅度/相位（推荐，波函数一致性强）
     幅度：f_a = W_a · f_in（线性投影到 3 或 C 维），再做归一化。
     相位：θ = 2π · sigmoid(W_θ · f_in)。
 这样 I/V/方位直接影响幅度和相位。
+
+
+## 频率融合结构图（已保存）
+
+- 查看文件： [docs/freq_fusion_flow.md](docs/freq_fusion_flow.md)
+- 图是 Mermaid 格式，可在 VS Code Markdown 预览中直接查看。
+
+频谱特征融合：
+![alt text](image.png)
+![alt text](image-1.png)
+
+自适应权重融合
+![alt text](image-2.png)
