@@ -192,25 +192,34 @@ class MinkLoc(torch.nn.Module):
                     continue
             return total
 
-        n_params = _count_params(self.parameters())
-        print(f"  Model class: {type(self).__name__} #parameters: {n_params}")
+        total_params = _count_params(self.parameters())
+        print(f"  Model class: {type(self).__name__} #parameters: {total_params}")
         n_params = _count_params(self.backbone.parameters())
         print(f"  Backbone: {type(self.backbone).__name__} #parameters: {n_params}")
         if self.linearselfatt is not None:
             n_params = _count_params(self.linearselfatt.parameters())
             print(f"  Self-attention: {type(self.linearselfatt).__name__} #parameters: {n_params}")
+        fse_params = 0
+        pwff_params = 0
         if self.freq_enabled:
-            n_params = _count_params(self.freq_encoder.parameters())
-            print(f"  Freq encoder: {type(self.freq_encoder).__name__} #parameters: {n_params}")
+            fse_params = _count_params(self.freq_encoder.parameters())
+            print(f"  Freq encoder: {type(self.freq_encoder).__name__} #parameters: {fse_params}")
             print(f"  Freq fusion mode: {self.freq_fusion_mode}")
             if self.freq_fusion_mode == "concat_linear":
-                n_params = _count_params(self.freq_point_fuse.parameters())
-                print(f"  Freq fuse layer: {type(self.freq_point_fuse).__name__} #parameters: {n_params}")
+                pwff_params = _count_params(self.freq_point_fuse.parameters())
+                print(f"  Freq fuse layer: {type(self.freq_point_fuse).__name__} #parameters: {pwff_params}")
             elif self.freq_fusion_mode == "scalar_gate":
-                n_params = _count_params(self.freq_proj.parameters())
-                print(f"  Freq proj layer: {type(self.freq_proj).__name__} #parameters: {n_params}")
-                n_params = _count_params(self.freq_gate.parameters())
-                print(f"  Freq gate layer: {type(self.freq_gate).__name__} #parameters: {n_params}")
+                proj_params = _count_params(self.freq_proj.parameters())
+                gate_params = _count_params(self.freq_gate.parameters())
+                pwff_params = proj_params + gate_params
+                print(f"  Freq proj layer: {type(self.freq_proj).__name__} #parameters: {proj_params}")
+                print(f"  Freq gate layer: {type(self.freq_gate).__name__} #parameters: {gate_params}")
+
+            freq_branch_total = fse_params + pwff_params
+            ratio = 100.0 * freq_branch_total / max(1, total_params)
+            print(f"  FSE params: {fse_params}")
+            print(f"  PWFF params: {pwff_params}")
+            print(f"  Freq branch total params: {freq_branch_total} ({ratio:.3f}% of total)")
         n_params = _count_params(self.pooling.parameters())
         print(f"  Pooling: {self.pooling.pool_method}   #parameters: {n_params}")
         print("  Channels from the backbone: {}".format(self.pooling.in_dim))

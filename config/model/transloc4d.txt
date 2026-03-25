@@ -6,6 +6,7 @@ num_top_down=2
 conv0_kernel_size=5
 feature_size=256
 block=ECABasicBlock
+
 pooling=GeM
 
 coordinates=cartesian

@@ -1,7 +1,7 @@
 import torch.nn as nn
 import MinkowskiEngine as ME
 from .TransVLAD3d import TransVLAD3d, find_initcache
-from .pooling import MAC, SPoC, GeM, NetVLADWrapper, GeM_tensor
+from .pooling import MAC, SPoC, GeM, GeMPerChannel, NetVLADWrapper, GeM_tensor
 
 class PoolingWrapper(nn.Module):
     def __init__(self, pool_method, in_dim, output_dim, vlad_init=True, num_clusters=8):
@@ -23,6 +23,10 @@ class PoolingWrapper(nn.Module):
             # Generalized mean pooling
             assert in_dim == output_dim
             self.pooling = GeM(input_dim=in_dim)
+        elif pool_method in ['GeM-P', 'GeM_P', 'GeMPerChannel']:
+            # Generalized mean pooling with channel-wise learnable exponents
+            assert in_dim == output_dim
+            self.pooling = GeMPerChannel(input_dim=in_dim)
         elif pool_method == 'GeM_tensor':
             # Generalized mean pooling
             assert in_dim == output_dim

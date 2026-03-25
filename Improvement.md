@@ -75,3 +75,6 @@ A)  编进幅度/相位（推荐，波函数一致性强）
 
 自适应权重融合
 ![alt text](image-2.png)
+
+参数量：
+![alt text](image-3.png)

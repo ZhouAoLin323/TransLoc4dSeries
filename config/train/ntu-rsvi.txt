@@ -12,7 +12,7 @@ val_batch_size = 96
 
 lr = 1e-3
 # epochs = 500
-epochs = 300
+epochs = 200
 scheduler_milestones = 350, 450
 aug_mode = 1
 # weight_decay = 1e-4
@@ -20,8 +20,8 @@ weight_decay = 1e-3
 loss = TruncatedSmoothAP
 tau1 = 0.01
 positives_per_query = 4
-save_freq = 2
-save_from = 100
+save_freq = 1
+save_from = 1
 save_milestones = 25, 50, 75, 125
 
 train_file = train_queries_ntu-rsvi_pos10_nonneg50.pickle

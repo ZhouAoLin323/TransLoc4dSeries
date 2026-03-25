@@ -52,6 +52,31 @@ class GeM(nn.Module):
         temp = self.f(temp)             # Apply ME.MinkowskiGlobalAvgPooling
         return temp.F.pow(1./self.p)    # Return (batch_size, n_features) tensor
 
+
+class GeMPerChannel(nn.Module):
+    def __init__(self, input_dim, p_init=3.0, eps=1e-6):
+        super().__init__()
+        self.input_dim = input_dim
+        self.output_dim = self.input_dim
+        self.eps = eps
+        p_init_tensor = torch.ones(1, input_dim) * p_init
+        # raw_p is unconstrained; p is constrained positive via softplus
+        self.raw_p = nn.Parameter(torch.log(torch.expm1(p_init_tensor)))
+        self.f = ME.MinkowskiGlobalAvgPooling()
+
+    def _p(self):
+        return torch.nn.functional.softplus(self.raw_p) + self.eps
+
+    def forward(self, x: ME.SparseTensor):
+        p = self._p().to(device=x.F.device, dtype=x.F.dtype)
+        temp = ME.SparseTensor(
+            x.F.clamp(min=self.eps).pow(p),
+            coordinate_manager=x.coordinate_manager,
+            coordinate_map_key=x.coordinate_map_key,
+        )
+        temp = self.f(temp)
+        return temp.F.pow(1.0 / p)
+
 class GeM_tensor(nn.Module):
     def __init__(self, input_dim, p=3, eps=1e-6):
         super(GeM_tensor, self).__init__()
